@@ -1,0 +1,16 @@
+{
+  "name": "schemas-types",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared table schemas and endpoint contracts for authentication and users.",
+  "type": "module",
+  "files": ["tables", "types"],
+  "exports": {
+    "./tables/*": "./tables/*.ts",
+    "./types/auth/*": "./types/auth/*.ts",
+    "./types/user/*": "./types/user/*.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

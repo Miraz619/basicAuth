@@ -6,6 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json ./apps/backend/
 COPY apps/frontend/package.json ./apps/frontend/
+COPY packages/schemas-types/package.json ./packages/schemas-types/
 
 
 # Development stage
@@ -26,6 +27,7 @@ FROM development AS build
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
+RUN npm run build -w schemas-types --if-present
 RUN npm run build -w frontend
 
 
