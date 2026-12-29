@@ -7,10 +7,10 @@ app.use(express.json());
 
 app.get("/health", (_req, res) => {
   res.status(200).json({
-    status: "ok",
+    status: "oksf",
   });
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`Server  sf running on port ${PORT}`);
 });

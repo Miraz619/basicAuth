@@ -10,6 +10,11 @@ services:
       PORT: 4000
     volumes:
       - ./apps/backend/src:/app/apps/backend/src
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   frontend:
     build:
@@ -18,6 +23,12 @@ services:
       target: development
     ports:
       - "127.0.0.1:3000:3000"
+    environment:
+      API_URL: http://backend:4000/api
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
     volumes:
-      - ./apps/frontend/src:/app/apps/frontend/src
+      - ./apps/frontend/app:/app/apps/frontend/app
       - ./apps/frontend/public:/app/apps/frontend/public
+    depends_on:
+      backend:
+        condition: service_healthy
