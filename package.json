@@ -13,6 +13,6 @@
     "lint": "turbo run lint"
   },
   "devDependencies": {
-    "turbo": "YOUR_INSTALLED_VERSION"
+    "turbo": "2.11.17"
   }
 }

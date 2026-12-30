@@ -4,7 +4,10 @@
   "private": true,
   "description": "Shared table schemas and endpoint contracts for authentication and users.",
   "type": "module",
-  "files": ["tables", "types"],
+  "files": [
+    "tables",
+    "types"
+  ],
   "exports": {
     "./tables/*": "./tables/*.ts",
     "./types/auth/*": "./types/auth/*.ts",
@@ -12,5 +15,12 @@
   },
   "devDependencies": {
     "typescript": "^5"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }
