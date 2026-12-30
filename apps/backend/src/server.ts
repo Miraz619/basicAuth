@@ -1,25 +1,23 @@
-import "dotenv/config";
+import config from "./config/index.js";
 import app from "./app.js";
 import { pool } from "./db/index.js";
 
-const PORT = Number(process.env.PORT ?? 4000);
-
 try {
   await pool.query("SELECT 1");
-} catch (error) {
-  console.error("Unable to connect to PostgreSQL:", error instanceof Error ? error.message : "Unknown error");
+} catch {
+  console.error("Unable to connect to PostgreSQL.");
   await pool.end();
   process.exit(1);
 }
 
-const server = app.listen(PORT, () => {
-  console.log(`Server  sf running on port ${PORT}`);
+const server = app.listen(config.port, () => {
+  console.log(`Server running on port ${config.port}`);
 });
 
 function shutdown() {
   server.close(() => {
-    pool.end().catch((error: unknown) => {
-      console.error("Unable to close PostgreSQL connections:", error);
+    pool.end().catch(() => {
+      console.error("Unable to close PostgreSQL connections.");
       process.exitCode = 1;
     });
   });

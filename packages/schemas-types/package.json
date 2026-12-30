@@ -10,6 +10,7 @@
   ],
   "exports": {
     "./tables/*": "./tables/*.ts",
+    "./types/*": "./types/*.ts",
     "./types/auth/*": "./types/auth/*.ts",
     "./types/user/*": "./types/user/*.ts"
   },

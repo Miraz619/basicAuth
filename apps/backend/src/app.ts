@@ -1,4 +1,5 @@
 import express from "express";
+import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
 
 const app = express();
 
@@ -9,5 +10,7 @@ app.get("/health", (_req, res) => {
     status: "oksf",
   });
 });
+
+app.use(globalErrorHandler);
 
 export default app;
