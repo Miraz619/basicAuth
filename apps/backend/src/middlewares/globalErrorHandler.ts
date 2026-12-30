@@ -4,6 +4,17 @@ import type { IErrorResponse } from "schemas-types/types/error-response";
 import { AppError } from "../errors/AppError.js";
 import { isRequestValidationError } from "../utils/validateRequest.js";
 
+const temporaryDatabaseErrorCodes = new Set([
+  // PostgreSQL connection failures and unavailable database resources.
+  "08000", "08001", "08003", "08004", "08006", "08007",
+  "53000", "53100", "53200", "53300", "53400",
+  // Retryable transactions, lock timeouts, cancellation and database shutdown.
+  "40001", "40P01", "55P03", "57014", "57P01", "57P02", "57P03",
+  // Connection failures reported by Node.js rather than PostgreSQL.
+  "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EPIPE",
+  "ENETUNREACH", "EHOSTUNREACH", "ENOTFOUND", "EAI_AGAIN",
+]);
+
 export const globalErrorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
     return next(error);
@@ -42,9 +53,18 @@ export const globalErrorHandler: ErrorRequestHandler = (error: unknown, _req, re
   } else {
     const originalError = error instanceof DrizzleQueryError ? error.cause : error;
 
-    if (originalError && typeof originalError === "object" && "code" in originalError && originalError.code === "23505") {
-      statusCode = 409;
-      response.message = "Resource already exists";
+    if (
+      originalError && typeof originalError === "object" &&
+      "code" in originalError && typeof originalError.code === "string"
+    ) {
+      if (originalError.code === "23505") {
+        statusCode = 409;
+        response.message = "Resource already exists";
+      } else if (temporaryDatabaseErrorCodes.has(originalError.code)) {
+        statusCode = 503;
+        response.message = "Service temporarily unavailable. Please try again later.";
+        category = "database_unavailable";
+      }
     }
   }
 

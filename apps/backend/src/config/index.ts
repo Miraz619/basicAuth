@@ -20,6 +20,13 @@ const config = Object.freeze({
   resend_api_key: environment.RESEND_API_KEY,
   email_from: environment.EMAIL_FROM,
   frontend_url: environment.FRONTEND_URL,
+  session_idle_timeout_ms: 24 * 60 * 60 * 1000,
+  session_absolute_timeout_ms: 7 * 24 * 60 * 60 * 1000,
+  session_rotation_interval_ms: 15 * 60 * 1000,
+  session_previous_token_grace_ms: 5 * 1000,
+  session_cookie_name: "session_token",
+  csrf_cookie_name: "csrf_token",
+  cookie_secure: false,
 });
 
 export default config;
