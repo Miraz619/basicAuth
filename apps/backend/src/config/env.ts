@@ -1,21 +1,17 @@
 import dotenv from "dotenv";
 import path from "node:path";
-import { z } from "zod";
 
-dotenv.config({ path: path.resolve(process.cwd(), ".env"), quiet: true });
-
-export const databaseEnvironmentSchema = z.object({
-  DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
+dotenv.config({
+  path: path.resolve(process.cwd(), ".env"),
+  quiet: true,
 });
 
-export function parseEnvironment<T extends z.ZodType>(schema: T): z.output<T> {
-  const result = schema.safeParse(process.env);
+export function requiredEnv(name: string): string {
+  const value = process.env[name];
 
-  if (!result.success) {
-    const fields = [...new Set(result.error.issues.map((issue) => issue.path.join(".")))];
-    // Report field names only: validation details can contain environment secrets.
-    throw new Error(`Invalid environment configuration: ${fields.join(", ")}`);
+  if (!value?.trim()) {
+    throw new Error(`Missing environment variable: ${name}`);
   }
 
-  return result.data;
+  return value;
 }
