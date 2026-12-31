@@ -27,6 +27,12 @@ const config = Object.freeze({
   session_cookie_name: "session_token",
   csrf_cookie_name: "csrf_token",
   cookie_secure: false,
+  register_rate_limit_window_ms: 15 * 60 * 1000,
+  register_rate_limit_max_requests: 5,
+  login_rate_limit_window_ms: 15 * 60 * 1000,
+  login_rate_limit_max_requests: 10,
+  resend_verification_rate_limit_window_ms: 15 * 60 * 1000,
+  resend_verification_rate_limit_max_requests: 5,
 });
 
 export default config;

@@ -229,3 +229,21 @@ export async function rotateSessionIfNeeded(
     return { sessionToken: newSessionToken, absoluteExpiresAt: rotated.absoluteExpiresAt };
   });
 }
+
+export async function revokeSession(sessionId: string): Promise<void> {
+  await db.update(sessions).set({
+    revokedAt: sql<Date>`statement_timestamp()`,
+  }).where(and(
+    eq(sessions.id, sessionId),
+    isNull(sessions.revokedAt),
+  ));
+}
+
+export async function revokeAllSessions(userId: string): Promise<void> {
+  await db.update(sessions).set({
+    revokedAt: sql<Date>`statement_timestamp()`,
+  }).where(and(
+    eq(sessions.userId, userId),
+    isNull(sessions.revokedAt),
+  ));
+}
