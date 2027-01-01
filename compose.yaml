@@ -35,6 +35,8 @@ services:
       target: development
     ports:
       - "127.0.0.1:4000:4000"
+    env_file:
+      - ./apps/backend/.env
     environment:
       PORT: 4000
       DATABASE_URL: ${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL in the root .env}
