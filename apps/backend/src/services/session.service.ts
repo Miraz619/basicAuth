@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
-import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, gt, isNull, sql } from "drizzle-orm";
 import config from "../config/index.js";
-import { db } from "../db/index.js";
-import { sessions } from "../db/schema/sessions.js";
+import * as sessionCommands from "../domain/users/commands/session.commands.js";
+import * as sessionQueries from "../domain/users/queries/session.queries.js";
+import { sessions } from "../db/schema/index.js";
 import { AppError } from "../errors/AppError.js";
 import { generateToken, hashToken } from "../utils/token.js";
 
@@ -34,7 +35,7 @@ export async function createSession(userId: string): Promise<CreatedSession> {
   const idleExpiresAt = new Date(now.getTime() + config.session_idle_timeout_ms);
   const absoluteExpiresAt = new Date(now.getTime() + config.session_absolute_timeout_ms);
 
-  const [session] = await db.insert(sessions).values({
+  const session = await sessionCommands.insertSession({
     userId,
     currentTokenHash,
     csrfTokenHash,
@@ -43,7 +44,7 @@ export async function createSession(userId: string): Promise<CreatedSession> {
     lastRotatedAt: now,
     idleExpiresAt,
     absoluteExpiresAt,
-  }).returning({ id: sessions.id });
+  });
 
   if (!session) {
     throw new AppError(503, "Unable to create session. Please try again later.");
@@ -60,10 +61,7 @@ export async function validateSession(sessionToken: string): Promise<ValidatedSe
   }
 
   const tokenHash = hashToken(sessionToken);
-  const [session] = await db.select().from(sessions).where(or(
-    eq(sessions.currentTokenHash, tokenHash),
-    eq(sessions.previousTokenHash, tokenHash),
-  )).limit(1);
+  const session = await sessionQueries.findSessionByTokenHash(tokenHash);
   const now = Date.now();
 
   if (
@@ -89,9 +87,8 @@ export async function validateSession(sessionToken: string): Promise<ValidatedSe
 
 
 export async function updateSessionActivity(sessionId: string): Promise<UpdatedSessionActivity> {
-  return db.transaction(async (tx) => {
-    const [session] = await tx.select({ id: sessions.id }).from(sessions)
-      .where(eq(sessions.id, sessionId)).for("update");
+  return sessionCommands.withSessionTransaction(async (tx) => {
+    const session = await sessionQueries.lockSessionById(tx, sessionId);
 
     if (!session) {
       throw new AppError(401, "You are not signed in.");
@@ -99,22 +96,17 @@ export async function updateSessionActivity(sessionId: string): Promise<UpdatedS
 
     // Start the update's clock after acquiring the row lock, not at transaction start.
     const now = sql<Date>`statement_timestamp()`;
-    const [activity] = await tx.update(sessions).set({
+    const activity = await sessionCommands.updateActivity(tx, sessionId, {
       lastActivityAt: sql<Date>`greatest(${sessions.lastActivityAt}, ${now})`,
       idleExpiresAt: sql<Date>`least(
         ${sessions.absoluteExpiresAt},
         greatest(${sessions.idleExpiresAt}, ${now} + ${config.session_idle_timeout_ms} * interval '1 millisecond')
       )`,
-    }).where(and(
-      eq(sessions.id, sessionId),
+    }, and(
       isNull(sessions.revokedAt),
       gt(sessions.idleExpiresAt, now),
       gt(sessions.absoluteExpiresAt, now),
-    )).returning({
-      lastActivityAt: sessions.lastActivityAt,
-      idleExpiresAt: sessions.idleExpiresAt,
-      absoluteExpiresAt: sessions.absoluteExpiresAt,
-    });
+    ));
 
     if (!activity) {
       throw new AppError(401, "You are not signed in.");
@@ -175,16 +167,14 @@ export async function rotateSessionIfNeeded(
   }
 
   // The transaction promise resolves only after COMMIT succeeds.
-  return db.transaction(async (tx) => {
-    const [session] = await tx.select().from(sessions)
-      .where(eq(sessions.id, sessionId)).for("update");
+  return sessionCommands.withSessionTransaction(async (tx) => {
+    const session = await sessionQueries.findSessionByIdForUpdate(tx, sessionId);
 
     if (!session) {
       throw new AppError(401, invalidSessionMessage);
     }
 
-    const { rows: [{ now: timestamp }] } = await tx.execute<{ now: string }>(sql`select clock_timestamp() as now`);
-    const now = new Date(timestamp);
+    const now = await sessionQueries.getDatabaseTime(tx);
     const nowMs = now.getTime();
 
     if (
@@ -213,13 +203,11 @@ export async function rotateSessionIfNeeded(
     }
 
     const newSessionToken = generateToken();
-    const [rotated] = await tx.update(sessions).set({
+    const rotated = await sessionCommands.updateRotation(tx, sessionId, {
       previousTokenHash: session.currentTokenHash,
       previousTokenValidUntil: new Date(nowMs + config.session_previous_token_grace_ms),
       currentTokenHash: hashToken(newSessionToken),
       lastRotatedAt: now,
-    }).where(eq(sessions.id, sessionId)).returning({
-      absoluteExpiresAt: sessions.absoluteExpiresAt,
     });
 
     if (!rotated) {
@@ -231,19 +219,13 @@ export async function rotateSessionIfNeeded(
 }
 
 export async function revokeSession(sessionId: string): Promise<void> {
-  await db.update(sessions).set({
-    revokedAt: sql<Date>`statement_timestamp()`,
-  }).where(and(
-    eq(sessions.id, sessionId),
-    isNull(sessions.revokedAt),
-  ));
+  await sessionCommands.updateSessionRevocation(
+    sessionId, sql<Date>`statement_timestamp()`, isNull(sessions.revokedAt),
+  );
 }
 
 export async function revokeAllSessions(userId: string): Promise<void> {
-  await db.update(sessions).set({
-    revokedAt: sql<Date>`statement_timestamp()`,
-  }).where(and(
-    eq(sessions.userId, userId),
-    isNull(sessions.revokedAt),
-  ));
+  await sessionCommands.updateUserSessionsRevocation(
+    userId, sql<Date>`statement_timestamp()`, isNull(sessions.revokedAt),
+  );
 }
