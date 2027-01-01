@@ -51,10 +51,14 @@ npm run lint
 `apps/backend/src/app.ts` configures Express and the existing `/health` route.
 `server.ts` loads environment variables and starts the HTTP server.
 
-Features live in `src/modules/auth/` and `src/modules/user/`. Each feature will
-contain its own route, controller and service files when implemented. Supporting
-folders are `config/`, `db/schema/`, `errors/`, `interfaces/`, `middlewares/` and
-`utils/`. Empty folders are tracked with `.gitkeep` files.
+Authentication-specific code lives in
+`src/modules/auth/features/F1001-authentication-management/`, with its FRD and TDD
+in that feature's `docs/specs/` directory. The profile module remains in
+`src/modules/user/`. Endpoint controllers, services, repositories, tests and
+`auth.route.ts` will be added within the authentication feature when implemented.
+Supporting folders are `config/`, `db/schema/`, `errors/`, `interfaces/`,
+`middlewares/` and `utils/`. Authentication feature directories are created only
+when they contain meaningful files.
 
 ## Shared Schemas and Types
 
@@ -65,12 +69,13 @@ It has no `src/` folder:
 - `types/auth/`: future authentication request and response schemas and inferred types.
 - `types/user/`: future user request and response schemas and inferred types.
 
-Drizzle table definitions belong in `apps/backend/src/db/schema/`.
+Drizzle table definitions belong in `apps/backend/src/db/schema/users/` and are
+exported through `apps/backend/src/db/schema/index.ts`.
 No database or authentication implementation is included in this initialization.
 
 The shared package exposes TypeScript source files directly. Once implemented,
 individual contracts will be imported via
-`schemas-types/tables/<name>`, `schemas-types/types/auth/<name>` or
+`schemas-types/tables/users/<name>`, `schemas-types/types/auth/<name>` or
 `schemas-types/types/user/<name>`. There is no root barrel export.
 
 The package has no build script, generated JavaScript or declaration output.

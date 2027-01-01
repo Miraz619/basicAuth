@@ -1,7 +1,7 @@
-import config from "../../config/index.js";
-import { AppError } from "../../errors/AppError.js";
-import { sendEmail, type EmailAcceptance } from "../../services/email.service.js";
-import { escapeHtml } from "../../utils/escapeHtml.js";
+import config from "../../../../../config/index.js";
+import { AppError } from "../../../../../errors/AppError.js";
+import { sendEmail, type EmailAcceptance } from "../../../../../services/email.service.js";
+import { escapeHtml } from "../../../../../utils/escapeHtml.js";
 
 export async function sendVerificationEmail(email: string, token: string): Promise<EmailAcceptance> {
   const verificationUrl = new URL("/verify-email", config.frontend_url);
